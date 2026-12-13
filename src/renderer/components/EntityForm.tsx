@@ -92,6 +92,49 @@ export const formFields: Record<Table, Field[]> = {
     { key: "day", label: "День", type: "date", required: true },
     { key: "value", label: "Значение за день", type: "number", required: true },
   ],
+  investment_portfolios: [
+    name,
+    { key: "broker", label: "Брокер", options: ["manual", "tbank", "other"] },
+    { key: "currency", label: "Валюта", options: ["RUB", "USD", "EUR"] },
+  ],
+  investment_positions: [
+    {
+      key: "portfolio_id",
+      label: "Портфель",
+      ref: "investment_portfolios",
+      required: true,
+    },
+    { key: "ticker", label: "Тикер", required: true },
+    { key: "class_code", label: "Код секции", required: true },
+    name,
+    { key: "quantity", label: "Количество", type: "number", required: true },
+    {
+      key: "average_cost",
+      label: "Средняя цена покупки",
+      type: "number",
+      required: true,
+    },
+    {
+      key: "current_price",
+      label: "Текущая цена",
+      type: "number",
+      required: true,
+    },
+    { key: "currency", label: "Валюта", options: ["RUB", "USD", "EUR"] },
+  ],
+  investment_snapshots: [
+    {
+      key: "portfolio_id",
+      label: "Портфель",
+      ref: "investment_portfolios",
+      required: true,
+    },
+    { key: "snapshot_day", label: "День", type: "date", required: true },
+    { key: "currency", label: "Валюта", options: ["RUB", "USD", "EUR"] },
+    { key: "market_value", label: "Стоимость", type: "number", required: true },
+    { key: "cost_basis", label: "Вложено", type: "number", required: true },
+    { key: "recorded_at", label: "Время снимка", required: true },
+  ],
   budgets: [
     name,
     {
@@ -269,6 +312,9 @@ export const formFields: Record<Table, Field[]> = {
   ],
 };
 const names: Record<Table, string> = {
+  investment_portfolios: "инвестиционный портфель",
+  investment_positions: "инвестиционную позицию",
+  investment_snapshots: "снимок стоимости портфеля",
   daily_goals: "привычку",
   daily_goal_entries: "прогресс привычки",
   budgets: "бюджет",

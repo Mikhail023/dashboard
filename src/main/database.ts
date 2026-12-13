@@ -207,6 +207,7 @@ export class Repository {
       task_id: "tasks",
       category_id: "categories",
       invoice_id: "invoices",
+      portfolio_id: "investment_portfolios",
     };
     for (const [field, target] of Object.entries(relations)) {
       const value = fields[field];
@@ -215,6 +216,13 @@ export class Repository {
         !this.db.prepare(`SELECT id FROM ${target} WHERE id=?`).get(value)
       )
         throw new Error("Связанная запись не найдена");
+    }
+    if (table === "investment_positions") {
+      const portfolio = this.db
+        .prepare("SELECT deleted_at FROM investment_portfolios WHERE id=?")
+        .get(fields.portfolio_id) as { deleted_at: string } | undefined;
+      if (!portfolio || portfolio.deleted_at)
+        throw new Error("Выберите активный инвестиционный портфель");
     }
     if (table === "invoice_items") {
       const invoice = this.db
@@ -367,6 +375,16 @@ export class Repository {
   }
   remove(table: Table, id: string, restore = false) {
     if (!tables.includes(table)) throw new Error("Неизвестная таблица");
+    if (
+      table === "investment_portfolios" &&
+      !restore &&
+      this.db
+        .prepare(
+          "SELECT id FROM investment_positions WHERE portfolio_id=? AND deleted_at='' LIMIT 1",
+        )
+        .get(id)
+    )
+      throw new Error("Сначала удалите активы из этого портфеля");
     if (table === "invoices") {
       const invoice = this.db
         .prepare("SELECT status FROM invoices WHERE id=?")

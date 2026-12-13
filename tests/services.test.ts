@@ -28,7 +28,12 @@ beforeEach(() => {
 });
 afterEach(() => {
   repo.close();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(dir, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 100,
+  });
 });
 describe("SQLite and migrations", () => {
   it("round-trips a recurring completion that was undone and completed again", () => {
@@ -121,7 +126,7 @@ describe("SQLite and migrations", () => {
           upgraded.db
             .prepare("SELECT count(*) AS n FROM schema_migrations")
             .get(),
-        ).toEqual({ n: 4 });
+        ).toEqual({ n: 5 });
       } finally {
         upgraded.close();
       }
@@ -164,7 +169,7 @@ describe("SQLite and migrations", () => {
     repo.migrate(join(process.cwd(), "migrations"));
     expect(
       repo.db.prepare("SELECT count(*) AS n FROM schema_migrations").get(),
-    ).toEqual({ n: 4 });
+    ).toEqual({ n: 5 });
     expect(repo.db.pragma("foreign_keys", { simple: true })).toBe(1);
     expect(repo.db.pragma("journal_mode", { simple: true })).toBe("wal");
   });

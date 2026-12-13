@@ -62,6 +62,41 @@ export const schemas = {
     reminder_sent_for: calendarDay.or(z.literal("")).default(""),
     active: z.boolean().default(true),
   }),
+  investment_portfolios: z.object({
+    name: title,
+    broker: z.enum(["manual", "tbank", "other"]).default("manual"),
+    currency: z.enum(["RUB", "USD", "EUR"]).default("RUB"),
+  }),
+  investment_positions: z.object({
+    portfolio_id: z.uuid(),
+    ticker: z
+      .string()
+      .trim()
+      .min(1)
+      .max(20)
+      .regex(/^[A-Za-z0-9._-]+$/),
+    class_code: z
+      .string()
+      .trim()
+      .min(1)
+      .max(20)
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .default("TQBR"),
+    name: title,
+    quantity: z.number().finite().positive().max(1e12),
+    average_cost: money,
+    current_price: money.default(0),
+    currency: z.enum(["RUB", "USD", "EUR"]).default("RUB"),
+    price_updated_at: z.string().max(40).default(""),
+  }),
+  investment_snapshots: z.object({
+    portfolio_id: z.uuid(),
+    snapshot_day: calendarDay,
+    currency: z.enum(["RUB", "USD", "EUR"]),
+    market_value: money,
+    cost_basis: money,
+    recorded_at: z.string().max(40),
+  }),
   inbox: z.object({
     title,
     content: text.default(""),
@@ -252,6 +287,9 @@ export type Request =
   | { action: "lock" }
   | { action: "touchID" }
   | { action: "snapshot" }
+  | { action: "investmentTokenStatus" | "clearInvestmentToken" }
+  | { action: "setInvestmentToken"; token: string }
+  | { action: "refreshInvestmentPrices"; portfolio_id?: string }
   | {
       action: "save";
       table: Table;

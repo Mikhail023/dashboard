@@ -485,6 +485,38 @@ try {
 
   // Budgets and goal progress through real forms.
   await nav("Финансы");
+  const transactionsBeforeInvestment = (await snapshot()).data.transactions
+    .length;
+  await page.getByRole("tab", { name: "Инвестиции", exact: true }).click();
+  await page.getByRole("button", { name: /Портфель/ }).click();
+  await page.getByLabel("Название", { exact: true }).fill("Проверка портфеля");
+  await page.getByLabel("Брокер").selectOption("manual");
+  await page.getByRole("button", { name: "Создать портфель" }).click();
+  await page.getByRole("button", { name: "Добавить актив" }).click();
+  await page.getByLabel("Тикер").fill("SBER");
+  await page.getByLabel("Название", { exact: true }).fill("Сбербанк");
+  await page.getByLabel("Количество акций").fill("10");
+  await page.getByLabel("Средняя цена покупки").fill("250");
+  await page.getByLabel("Текущая цена").fill("280");
+  await page.getByRole("button", { name: "Добавить позицию" }).click();
+  await expect(page.locator(".investment-value")).toContainText(/2\s*800/);
+  await expect(page.locator(".investment-holding-profit")).toContainText("300");
+  await page.screenshot({ path: join(evidence, "investment-portfolio.png") });
+  const investmentState = await snapshot();
+  assert.equal(
+    investmentState.data.transactions.length,
+    transactionsBeforeInvestment,
+  );
+  assert.equal(investmentState.data.investment_positions.length, 1);
+  await page.reload();
+  await login();
+  await nav("Финансы");
+  await page.getByRole("tab", { name: "Инвестиции", exact: true }).click();
+  await expect(page.getByText("Сбербанк", { exact: true })).toBeVisible();
+  await expect(page.locator(".investment-value")).toContainText(/2\s*800/);
+
+  // Budgets and goal progress through real forms.
+  await page.getByRole("tab", { name: "Бюджеты", exact: true }).click();
   await page.getByRole("tab", { name: "Бюджеты", exact: true }).click();
   await page.getByRole("button", { name: "Добавить бюджет" }).click();
   await modal()
@@ -652,7 +684,7 @@ try {
   assert.ok(existsSync(join(dir, "SafetyBackups")));
   assert.deepEqual(errors, []);
   console.log(
-    "Acceptance passed: Habits heatmap/Smart Input/Timeline/grid sizes, links, search, Inbox, recurrence, budgets/goals, themes, Focus, exports, restart and safety restore.",
+    "Acceptance passed: investment portfolio/UI and persistence, Habits, Smart Input/Timeline, links/search, Inbox, budgets/goals, themes, Focus, exports and restore.",
   );
 } catch (error) {
   console.error("Acceptance failure:", error);
@@ -672,6 +704,11 @@ try {
   throw error;
 } finally {
   if (app) await app.close();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(dir, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 100,
+  });
   clearTimeout(deadline);
 }

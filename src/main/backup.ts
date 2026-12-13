@@ -127,6 +127,9 @@ export function importData(repo: Repository, path: string) {
     "financial_goals",
     "daily_goals",
     "daily_goal_entries",
+    "investment_portfolios",
+    "investment_positions",
+    "investment_snapshots",
   ];
   for (const t of tables) {
     if (
@@ -138,6 +141,9 @@ export function importData(repo: Repository, path: string) {
         "financial_goals",
         "daily_goals",
         "daily_goal_entries",
+        "investment_portfolios",
+        "investment_positions",
+        "investment_snapshots",
       ].includes(t)
     )
       input.data[t] = [];

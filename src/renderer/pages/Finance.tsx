@@ -1,5 +1,6 @@
 import { useState } from "react";
 import FinancePlanning from "../components/FinancePlanning";
+import Investments from "../components/Investments";
 import {
   Plus,
   ArrowUpRight,
@@ -123,14 +124,16 @@ export default function Finance() {
           <FileText size={16} />
           Выставить счёт
         </Button>
-        <Button
-          onClick={() =>
-            edit(tab === "subscriptions" ? "subscriptions" : "transactions")
-          }
-        >
-          <Plus size={17} />
-          {tab === "subscriptions" ? "Подписка" : "Операция"}
-        </Button>
+        {tab !== "investments" && (
+          <Button
+            onClick={() =>
+              edit(tab === "subscriptions" ? "subscriptions" : "transactions")
+            }
+          >
+            <Plus size={17} />
+            {tab === "subscriptions" ? "Подписка" : "Операция"}
+          </Button>
+        )}
       </Heading>
       <Tabs
         value={tab}
@@ -143,8 +146,10 @@ export default function Finance() {
           ["budgets", "Бюджеты"],
           ["goals", "Цели"],
           ["subscriptions", "Подписки"],
+          ["investments", "Инвестиции"],
         ]}
       />
+      {tab === "investments" && <Investments />}
       {(tab === "budgets" || tab === "goals") && (
         <Card>
           <FinancePlanning

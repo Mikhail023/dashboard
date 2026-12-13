@@ -10,11 +10,13 @@ import {
   Tray,
   Menu,
   nativeImage,
+  safeStorage,
 } from "electron";
 import { join } from "node:path";
 import {
   mkdirSync,
   writeFileSync,
+  readFileSync,
   appendFileSync,
   copyFileSync,
   existsSync,
@@ -43,6 +45,7 @@ import { localDay } from "../shared/smart-input";
 import { formatMoney, invoiceTotal, occurrences } from "../shared/calculations";
 import { splashEnabled, splashTiming } from "../shared/splash";
 import { createUpdateService } from "./updates";
+import { fetchTbankPrices, recordInvestmentSnapshot } from "./investments";
 import {
   createSplashWindow,
   getSplashAppearance,
@@ -66,6 +69,7 @@ if (process.env.DASHBOARD_TEST_DATA)
   app.setPath("userData", process.env.DASHBOARD_TEST_DATA);
 const userDir = app.getPath("userData"),
   dbPath = join(userDir, "dashboard.db"),
+  investmentTokenPath = join(userDir, "investment-token.enc"),
   migrationDir = join(app.getAppPath(), "migrations");
 let repo: Repository;
 let win: BrowserWindow;
@@ -257,6 +261,80 @@ async function handle(raw: unknown): Promise<unknown> {
   }
   if (!authenticated) throw new Error("Сначала войдите в приложение");
   activity = Date.now();
+  if (r.action === "investmentTokenStatus")
+    return existsSync(investmentTokenPath);
+  if (r.action === "setInvestmentToken") {
+    const token = z.string().trim().min(10).max(4096).parse(r.token);
+    if (!safeStorage.isEncryptionAvailable())
+      throw new Error(
+        "Системное хранилище секретов недоступно на этом устройстве",
+      );
+    writeFileSync(investmentTokenPath, safeStorage.encryptString(token), {
+      mode: 0o600,
+    });
+    return true;
+  }
+  if (r.action === "clearInvestmentToken") {
+    if (existsSync(investmentTokenPath)) unlinkSync(investmentTokenPath);
+    return true;
+  }
+  if (r.action === "refreshInvestmentPrices") {
+    const selectedPortfolioId = r.portfolio_id
+      ? z.uuid().parse(r.portfolio_id)
+      : "";
+    if (!existsSync(investmentTokenPath))
+      throw new Error("Сначала добавьте токен чтения котировок Т-Инвестиции");
+    if (!safeStorage.isEncryptionAvailable())
+      throw new Error(
+        "Системное хранилище секретов недоступно на этом устройстве",
+      );
+    const token = safeStorage.decryptString(readFileSync(investmentTokenPath));
+    const data = repo.data();
+    const portfolios = data.investment_portfolios.filter(
+      (portfolio) =>
+        !portfolio.deleted_at &&
+        portfolio.broker === "tbank" &&
+        (!selectedPortfolioId || portfolio.id === selectedPortfolioId),
+    );
+    const byPortfolio = new Set<string>();
+    let count = 0;
+    for (const portfolio of portfolios) {
+      const positions = data.investment_positions
+        .filter(
+          (position) =>
+            !position.deleted_at && position.portfolio_id === portfolio.id,
+        )
+        .map(({ id, ticker, class_code, current_price, currency }) => ({
+          id,
+          ticker,
+          class_code,
+          current_price,
+          currency,
+        }));
+      const prices = await fetchTbankPrices(token, positions);
+      const update = repo.db.prepare(
+        "UPDATE investment_positions SET current_price=?,price_updated_at=?,updated_at=? WHERE id=? AND deleted_at=''",
+      );
+      const now = new Date().toISOString();
+      repo.db.transaction(() => {
+        for (const price of prices) {
+          update.run(
+            price.current_price,
+            price.price_updated_at,
+            now,
+            price.id,
+          );
+          count++;
+        }
+      })();
+      if (prices.length) byPortfolio.add(portfolio.id);
+    }
+    for (const portfolioId of byPortfolio)
+      recordInvestmentSnapshot(repo.db, portfolioId);
+    if (count === 0)
+      throw new Error("Котировки не найдены. Проверьте тикеры и коды секций.");
+    return { count, updatedAt: new Date().toISOString() };
+  }
   switch (r.action) {
     case "recordGoal":
       return repo.recordGoal(
@@ -301,20 +379,32 @@ async function handle(raw: unknown): Promise<unknown> {
           fields.category_id =
             existing?.id ?? repo.save("categories", { name, type }).id;
         }
-        return repo.save(table, fields);
+        const saved = repo.save(table, fields);
+        if (table === "investment_positions")
+          recordInvestmentSnapshot(repo.db, String(fields.portfolio_id));
+        return saved;
       })();
     }
     case "remove":
     case "restoreRow":
-      repo.remove(
-        z
+      {
+        const table = z
           .enum(
             tables as [(typeof tables)[number], ...(typeof tables)[number][]],
           )
-          .parse(r.table),
-        z.uuid().parse(r.id),
-        r.action === "restoreRow",
-      );
+          .parse(r.table);
+        const id = z.uuid().parse(r.id);
+        const position =
+          table === "investment_positions"
+            ? (repo.db
+                .prepare(
+                  "SELECT portfolio_id FROM investment_positions WHERE id=?",
+                )
+                .get(id) as { portfolio_id: string } | undefined)
+            : undefined;
+        repo.remove(table, id, r.action === "restoreRow");
+        if (position) recordInvestmentSnapshot(repo.db, position.portfolio_id);
+      }
       return true;
     case "settings":
       repo.setSettings(settingsSchema.parse(r.data));

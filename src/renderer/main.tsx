@@ -5,6 +5,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import "./styles/app.css";
+import "./styles/investments.css";
 import App from "./App";
 import MotionProvider from "./animation/MotionProvider";
 class ErrorBoundary extends React.Component<
