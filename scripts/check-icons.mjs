@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-// Keep the approved full-square artwork intact across all release builds.
+// Keep the approved artwork filling the complete square icon canvas across builds.
 const approved = new Map([
   [
     "лого.png",
@@ -18,10 +18,19 @@ const approved = new Map([
 ]);
 
 for (const [path, expected] of approved) {
-  const actual = createHash("sha256").update(readFileSync(path)).digest("hex");
+  const bytes = readFileSync(path);
+  const actual = createHash("sha256").update(bytes).digest("hex");
   if (actual !== expected)
     throw new Error(
       `Approved app icon changed: ${path}. Update the locked icon only after explicit design approval.`,
     );
+  if (path.endsWith(".png")) {
+    const width = bytes.readUInt32BE(16);
+    const height = bytes.readUInt32BE(20);
+    if (width !== 1024 || height !== 1024)
+      throw new Error(`${path} must remain a full-square 1024×1024 PNG.`);
+  }
 }
+if (!readFileSync("лого.png").equals(readFileSync("build/icon.png")))
+  throw new Error("Windows and source PNG icons must match exactly.");
 console.log("Approved Dashboard app icon verified.");

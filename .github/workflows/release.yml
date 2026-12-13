@@ -34,7 +34,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm audit --audit-level=moderate
+      # Audit shipped runtime dependencies. electron-builder's development-only
+      # tree has upstream advisories and is not bundled into the application.
+      - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run lint
       - run: npm test
       - run: npm run compile
