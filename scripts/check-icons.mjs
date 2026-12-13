@@ -5,15 +5,15 @@ import { readFileSync } from "node:fs";
 const approved = new Map([
   [
     "лого.png",
-    "8017cee7b4eb6c4f5b358a1118c49be3e044d2762792a8940cd483030e3de294",
+    "a29c133090df32b32bc08707abf353a7107a541dc5ce5c94bf851fa048cac39d",
   ],
   [
     "build/icon.png",
-    "8017cee7b4eb6c4f5b358a1118c49be3e044d2762792a8940cd483030e3de294",
+    "a29c133090df32b32bc08707abf353a7107a541dc5ce5c94bf851fa048cac39d",
   ],
   [
     "build/icon.icns",
-    "ea93cd9c7bf82056aad0124a8d21c3f936505725cb04640c1fe5206001003af7",
+    "3eb6d9cbfde5df8ce91700d1789659c00b860213f6138fdd064f7d1885656fa3",
   ],
 ]);
 
